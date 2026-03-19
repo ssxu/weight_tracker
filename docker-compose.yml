@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  weight-tracker:
+    build: .
+    container_name: weight-tracker
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5003}:5003"
+    volumes:
+      # 挂载数据目录，持久化存储
+      - ./data:/app/data
+      # 挂载 .env 文件（可选，如果本地有配置）
+      - ./.env:/app/.env:ro
+      # 挂载密钥文件
+      - ./.secret_key:/app/.secret_key:ro
+    environment:
+      # 允许访问的用户列表（逗号分隔）
+      - ALLOWED_USERS=${ALLOWED_USERS:-admin,user1,test}
+      # Flask 密钥（可选，建议使用 .secret_key 文件）
+      - FLASK_SECRET_KEY=${FLASK_SECRET_KEY:-}
+    networks:
+      - weight-network
+
+networks:
+  weight-network:
+    driver: bridge

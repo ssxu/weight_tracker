@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小记录</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            padding: 15px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .month-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .month-selector button {
+            padding: 8px 14px;
+            border: none;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+
+        .month-selector button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .month-selector select {
+            padding: 8px 10px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.95);
+            cursor: pointer;
+            color: #333;
+        }
+
+        .save-btn {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .save-btn:hover {
+            background: #45a049;
+            transform: translateY(-1px);
+        }
+
+        .save-btn.saving {
+            background: #2196F3;
+        }
+
+        /* Desktop Table View */
+        .table-container {
+            padding: 20px;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            min-width: 800px;
+        }
+
+        th, td {
+            border: 1px solid #e0e0e0;
+            padding: 8px 6px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        /* 列宽分配 */
+        .date-cell {
+            width: 50px;
+            min-width: 50px;
+            font-weight: 500;
+            font-size: 15px;
+        }
+
+        /* 第 2-5 列（早中晚 + 备注）平均分配剩余空间 */
+        th:nth-child(2),
+        th:nth-child(3),
+        th:nth-child(4),
+        th:nth-child(5) {
+            width: calc((100% - 50px - 140px) / 4);
+        }
+
+        /* 体重列固定宽度 */
+        th:nth-child(6),
+        td:nth-child(6) {
+            min-width: 140px;
+            width: 140px;
+        }
+
+        th {
+            background: #f9f9f9;
+            font-weight: 600;
+            color: #333;
+            padding: 12px 6px;
+            font-size: 13px;
+        }
+
+        .today-cell {
+            background: #E3F2FD !important;
+            position: relative;
+        }
+
+        .today-cell::after {
+            content: '今天';
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 9px;
+            color: #2196F3;
+            font-weight: 600;
+        }
+
+        .food-input, .note-input {
+            width: 100%;
+            border: 1px solid transparent;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 12px;
+            padding: 4px;
+            background: transparent;
+            min-height: 35px;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .food-input:focus, .note-input:focus {
+            outline: none;
+            background: #f8f9fa;
+            border-color: #667eea;
+        }
+
+        .weight-container {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .weight-input-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .weight-input {
+            width: 45px;
+            min-width: 45px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 4px 2px;
+            text-align: center;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .weight-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.15);
+        }
+
+        .weight-label {
+            font-size: 10px;
+            color: #999;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        .weight-cell {
+            padding: 6px !important;
+            min-width: 140px;
+        }
+
+        /* Mobile Card View */
+        .mobile-cards {
+            display: none;
+            padding: 15px;
+        }
+
+        .day-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid #e8e8e8;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            transition: all 0.2s;
+        }
+
+        .day-card.today-card {
+            border-color: #667eea;
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .card-date {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .card-date.today-badge {
+            color: #667eea;
+        }
+
+        .card-date.today-badge::before {
+            content: '📅 ';
+        }
+
+        .card-section {
+            margin-bottom: 14px;
+        }
+
+        .card-section-title {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 6px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-food-input {
+            width: 100%;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            font-family: inherit;
+            font-size: 14px;
+            min-height: 60px;
+            resize: vertical;
+            background: #fafafa;
+            transition: all 0.2s;
+        }
+
+        .card-food-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .card-weight-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+
+        .card-weight-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .card-weight-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .card-weight-label {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .card-weight-input {
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 8px 4px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .card-weight-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        }
+
+        /* Status Bar */
+        .status-bar {
+            padding: 12px 20px;
+            background: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+            font-size: 13px;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .unsaved-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff9800;
+            animation: pulse 1.5s infinite;
+        }
+
+        .saved-indicator {
+            background: #4CAF50;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Responsive Design */
+        
+        /* 中等屏幕 - 优化表格显示 */
+        @media (max-width: 1024px) {
+            .container {
+                max-width: 100%;
+            }
+
+            th, td {
+                padding: 6px 4px;
+            }
+
+            th {
+                font-size: 12px;
+            }
+
+            .food-input, .note-input {
+                font-size: 11px;
+                min-height: 30px;
+                padding: 3px;
+            }
+
+            .weight-input {
+                width: 38px;
+                min-width: 38px;
+                font-size: 11px;
+            }
+
+            .weight-label {
+                font-size: 9px;
+            }
+
+            /* 保持不换行，确保表格完整性 */
+            .food-input, .note-input {
+                min-height: 35px;
+            }
+        }
+
+        /* 小屏幕 - 横向滚动表格 */
+        @media (max-width: 768px) {
+            body {
+                padding: 0;
+                background: #f0f0f0;
+            }
+
+            .container {
+                border-radius: 0;
+                min-height: 100vh;
+            }
+
+            .header {
+                padding: 12px 15px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .header-left {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .month-selector {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+                margin-top: 8px;
+            }
+
+            .save-btn {
+                padding: 8px 16px;
+                font-size: 13px;
+            }
+
+            /* 仅在 768px 以下隐藏表格，显示卡片 */
+            .table-container {
+                display: none !important;
+            }
+
+            .mobile-cards {
+                display: block;
+            }
+
+            .status-bar {
+                padding: 10px 15px;
+                font-size: 12px;
+            }
+        }
+        
+        /* 确保 PC 端表格可见 */
+        @media (min-width: 769px) {
+            .table-container {
+                display: block !important;
+            }
+            
+            .mobile-cards {
+                display: none !important;
+            }
+        }
+
+        /* Quick navigation for mobile */
+        .mobile-nav {
+            display: none;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px 15px;
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .mobile-nav-btn {
+            padding: 8px 16px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mobile-nav-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-nav {
+                display: flex;
+            }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* User info and logout */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .username-display {
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+            backdrop-filter: blur(10px);
+        }
+
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* 修改密码模态框 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            color: #333;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: #333;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>📝 小记录</h1>
+                <div class="month-selector">
+                    <button onclick="changeMonth(-1)">◀ 上月</button>
+                    <select id="yearSelect" onchange="loadMonth()"></select>
+                    <select id="monthSelect" onchange="loadMonth()"></select>
+                    <button onclick="changeMonth(1)">下月 ▶</button>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <div class="user-info">
+                    <span class="username-display" id="usernameDisplay"></span>
+                    <button class="logout-btn" onclick="showChangePasswordModal()">修改密码</button>
+                    <button class="logout-btn" onclick="logout()">退出登录</button>
+                </div>
+                <button class="save-btn" id="saveBtn" onclick="saveAll()">💾 保存</button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation -->
+        <div class="mobile-nav">
+            <button class="mobile-nav-btn" onclick="filterDays('all')">全部</button>
+            <button class="mobile-nav-btn" onclick="filterDays('hasData')">有记录</button>
+            <button class="mobile-nav-btn active" onclick="scrollToToday()">今天</button>
+        </div>
+
+        <!-- Desktop Table View -->
+        <div class="table-container">
+            <table id="weightTable">
+                <thead>
+                    <tr>
+                        <th class="date-cell">日期</th>
+                        <th>早上</th>
+                        <th>中午</th>
+                        <th>晚上</th>
+                        <th>备注</th>
+                        <th>
+                            <div>体重 (kg)</div>
+                            <div style="font-size: 10px; font-weight: normal; color: #666; margin-top: 3px;">
+                                早 | 晚饭前 | 晚
+                            </div>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div class="mobile-cards" id="mobileCards">
+        </div>
+
+        <div class="status-bar">
+            <div class="status-left">
+                <span class="unsaved-indicator saved-indicator" id="saveIndicator"></span>
+                <span id="saveStatus">已保存</span>
+            </div>
+            <span id="recordCount">记录数：0</span>
+        </div>
+
+        <!-- 修改密码模态框 -->
+        <div class="modal-overlay" id="passwordModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🔐 修改密码</h2>
+                    <button class="modal-close" onclick="closePasswordModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="oldPassword">旧密码</label>
+                        <input type="password" id="oldPassword" placeholder="请输入当前密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">新密码</label>
+                        <input type="password" id="newPassword" placeholder="请输入新密码（至少 6 位）">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">确认新密码</label>
+                        <input type="password" id="confirmPassword" placeholder="请再次输入新密码">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-cancel" onclick="closePasswordModal()">取消</button>
+                    <button class="btn btn-primary" onclick="submitChangePassword()">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentYear = {{ current_year }};
+        let currentMonth = {{ current_month }};
+        let records = {};
+        let today = new Date().getDate();
+        let hasUnsavedChanges = false;
+        let autoSaveTimeout = null;
+        let currentFilter = 'today'; // 默认只显示今天
+
+        // 初始化年份和月份选择器
+        function initSelectors() {
+            const yearSelect = document.getElementById('yearSelect');
+            const monthSelect = document.getElementById('monthSelect');
+            
+            const currentYear = new Date().getFullYear();
+            for (let y = currentYear - 5; y <= currentYear + 5; y++) {
+                const option = document.createElement('option');
+                option.value = y;
+                option.textContent = y + '年';
+                yearSelect.appendChild(option);
+            }
+            
+            for (let m = 1; m <= 12; m++) {
+                const option = document.createElement('option');
+                option.value = m;
+                option.textContent = m + '月';
+                monthSelect.appendChild(option);
+            }
+            
+            yearSelect.value = currentYear;
+            monthSelect.value = new Date().getMonth() + 1;
+        }
+
+        // 切换月份
+        function changeMonth(delta) {
+            const monthSelect = document.getElementById('monthSelect');
+            const yearSelect = document.getElementById('yearSelect');
+            
+            let month = parseInt(monthSelect.value);
+            let year = parseInt(yearSelect.value);
+            
+            month += delta;
+            if (month > 12) {
+                month = 1;
+                year++;
+            } else if (month < 1) {
+                month = 12;
+                year--;
+            }
+            
+            monthSelect.value = month;
+            yearSelect.value = year;
+            loadMonth();
+        }
+
+        // 加载月份数据
+        async function loadMonth() {
+            const yearSelect = document.getElementById('yearSelect');
+            const monthSelect = document.getElementById('monthSelect');
+            
+            currentYear = parseInt(yearSelect.value);
+            currentMonth = parseInt(monthSelect.value);
+            
+            console.log('开始加载数据:', currentYear, '年', currentMonth, '月');
+            
+            try {
+                const response = await fetch(`/api/records/${currentYear}/${currentMonth}`);
+                
+                console.log('API 响应状态:', response.status);
+                
+                // 检查是否未授权
+                if (response.status === 401) {
+                    await handleApiError(response);
+                    return;
+                }
+                
+                const data = await response.json();
+                
+                console.log('获取到的数据:', data);
+                console.log('该月天数:', data.days_in_month);
+                console.log('记录数量:', Object.keys(data.records).length);
+                
+                // 确保每条记录都有 version 字段
+                records = {};
+                for (const day in data.records) {
+                    records[day] = data.records[day];
+                    if (records[day].version === undefined) {
+                        records[day].version = 0;
+                    }
+                }
+                
+                const tbody = document.getElementById('tableBody');
+                console.log('tbody 元素:', tbody);
+                
+                renderTable(data.days_in_month);
+                renderMobileCards(data.days_in_month);
+                
+                console.log('表格渲染完成');
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+
+        // 渲染表格（桌面端）
+        function renderTable(daysInMonth) {
+            console.log('开始渲染表格，天数:', daysInMonth);
+            
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) {
+                console.error('找不到 tbody 元素');
+                return;
+            }
+            
+            tbody.innerHTML = '';
+            
+            let todayRow = null;
+            let renderedRows = 0;
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const record = records[day] || {};
+                const isToday = (day === today && 
+                                currentYear === new Date().getFullYear() && 
+                                currentMonth === new Date().getMonth() + 1);
+                
+                const tr = document.createElement('tr');
+                if (isToday) {
+                    tr.id = 'today-row';
+                }
+                
+                tr.innerHTML = `
+                    <td class="date-cell ${isToday ? 'today-cell' : ''}">${day}</td>
+                    <td>
+                        <textarea class="food-input" 
+                                  data-day="${day}" 
+                                  data-field="morning_food"
+                                  placeholder="早餐内容"
+                                  oninput="handleInput(this)">${record.morning_food || ''}</textarea>
+                    </td>
+                    <td>
+                        <textarea class="food-input" 
+                                  data-day="${day}" 
+                                  data-field="noon_food"
+                                  placeholder="午餐内容"
+                                  oninput="handleInput(this)">${record.noon_food || ''}</textarea>
+                    </td>
+                    <td>
+                        <textarea class="food-input" 
+                                  data-day="${day}" 
+                                  data-field="evening_food"
+                                  placeholder="晚餐内容"
+                                  oninput="handleInput(this)">${record.evening_food || ''}</textarea>
+                    </td>
+                    <td>
+                        <textarea class="note-input" 
+                                  data-day="${day}" 
+                                  data-field="note"
+                                  placeholder="备注..."
+                                  oninput="handleInput(this)">${record.note || ''}</textarea>
+                    </td>
+                    <td class="weight-cell">
+                        <div class="weight-container">
+                            <div class="weight-input-wrapper">
+                                <span class="weight-label">早</span>
+                                <input type="number" step="0.1" class="weight-input" 
+                                       data-day="${day}" 
+                                       data-field="weight_morning"
+                                       placeholder="-"
+                                       value="${record.weight_morning !== undefined && record.weight_morning !== '' ? record.weight_morning : ''}"
+                                       oninput="handleInput(this)">
+                            </div>
+                            <div class="weight-input-wrapper">
+                                <span class="weight-label">中</span>
+                                <input type="number" step="0.1" class="weight-input" 
+                                       data-day="${day}" 
+                                       data-field="weight_noon"
+                                       placeholder="-"
+                                       value="${record.weight_noon !== undefined && record.weight_noon !== '' ? record.weight_noon : ''}"
+                                       oninput="handleInput(this)">
+                            </div>
+                            <div class="weight-input-wrapper">
+                                <span class="weight-label">晚</span>
+                                <input type="number" step="0.1" class="weight-input" 
+                                       data-day="${day}" 
+                                       data-field="weight_evening"
+                                       placeholder="-"
+                                       value="${record.weight_evening !== undefined && record.weight_evening !== '' ? record.weight_evening : ''}"
+                                       oninput="handleInput(this)">
+                            </div>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+                renderedRows++;
+                
+                if (isToday) {
+                    todayRow = tr;
+                }
+            }
+            
+            console.log('表格渲染完成，共渲染', renderedRows, '行');
+            console.log('todayRow:', todayRow);
+            
+            updateRecordCount();
+            
+            // 滚动到今天的位置（桌面端）
+            setTimeout(() => {
+                if (todayRow) {
+                    todayRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 100);
+        }
+
+        // 渲染卡片视图（移动端）
+        function renderMobileCards(daysInMonth) {
+            const container = document.getElementById('mobileCards');
+            container.innerHTML = '';
+            
+            let daysToShow = [];
+            let todayCard = null;
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const record = records[day] || {};
+                const hasData = hasRecordData(record);
+                const isToday = (day === today && 
+                                currentYear === new Date().getFullYear() && 
+                                currentMonth === new Date().getMonth() + 1);
+                
+                if (currentFilter === 'all') {
+                    daysToShow.push(day);
+                } else if (currentFilter === 'hasData' && hasData) {
+                    daysToShow.push(day);
+                } else if (currentFilter === 'today' && isToday) {
+                    daysToShow.push(day);
+                }
+            }
+            
+            if (daysToShow.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <p>暂无记录</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            for (const day of daysToShow) {
+                const record = records[day] || {};
+                const isToday = (day === today && 
+                                currentYear === new Date().getFullYear() && 
+                                currentMonth === new Date().getMonth() + 1);
+                
+                const card = document.createElement('div');
+                card.className = `day-card ${isToday ? 'today-card' : ''}`;
+                card.id = `card-${day}`;
+                
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="card-date ${isToday ? 'today-badge' : ''}">
+                            ${currentMonth}月${day}日
+                        </span>
+                    </div>
+                    
+                    <div class="card-section">
+                        <div class="card-section-title">🌅 早上</div>
+                        <textarea class="card-food-input" 
+                                  data-day="${day}" 
+                                  data-field="morning_food"
+                                  placeholder="早餐吃了什么？"
+                                  oninput="handleInput(this)">${record.morning_food || ''}</textarea>
+                    </div>
+                    
+                    <div class="card-section">
+                        <div class="card-section-title">☀️ 中午</div>
+                        <textarea class="card-food-input" 
+                                  data-day="${day}" 
+                                  data-field="noon_food"
+                                  placeholder="午餐吃了什么？"
+                                  oninput="handleInput(this)">${record.noon_food || ''}</textarea>
+                    </div>
+                    
+                    <div class="card-section">
+                        <div class="card-section-title">🌙 晚上</div>
+                        <textarea class="card-food-input" 
+                                  data-day="${day}" 
+                                  data-field="evening_food"
+                                  placeholder="晚餐吃了什么？"
+                                  oninput="handleInput(this)">${record.evening_food || ''}</textarea>
+                    </div>
+                    
+                    <div class="card-section">
+                        <div class="card-section-title">📝 备注</div>
+                        <textarea class="card-food-input" 
+                                  data-day="${day}" 
+                                  data-field="note"
+                                  placeholder="有什么想记录的？"
+                                  oninput="handleInput(this)">${record.note || ''}</textarea>
+                    </div>
+                    
+                    <div class="card-weight-section">
+                        <div class="card-section-title">📏 体重记录 (kg)</div>
+                        <div class="card-weight-grid">
+                            <div class="card-weight-item">
+                                <span class="card-weight-label">早上</span>
+                                <input type="number" step="0.1" class="card-weight-input" 
+                                       data-day="${day}" 
+                                       data-field="weight_morning"
+                                       placeholder="--"
+                                       value="${record.weight_morning !== undefined && record.weight_morning !== '' ? record.weight_morning : ''}"
+                                       oninput="handleInput(this)">
+                            </div>
+                            <div class="card-weight-item">
+                                <span class="card-weight-label">晚饭前</span>
+                                <input type="number" step="0.1" class="card-weight-input" 
+                                       data-day="${day}" 
+                                       data-field="weight_noon"
+                                       placeholder="--"
+                                       value="${record.weight_noon !== undefined && record.weight_noon !== '' ? record.weight_noon : ''}"
+                                       oninput="handleInput(this)">
+                            </div>
+                            <div class="card-weight-item">
+                                <span class="card-weight-label">晚上</span>
+                                <input type="number" step="0.1" class="card-weight-input" 
+                                       data-day="${day}" 
+                                       data-field="weight_evening"
+                                       placeholder="--"
+                                       value="${record.weight_evening !== undefined && record.weight_evening !== '' ? record.weight_evening : ''}"
+                                       oninput="handleInput(this)">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            }
+            
+            updateRecordCount();
+        }
+
+        // 检查是否有记录数据
+        function hasRecordData(record) {
+            return !!(record.morning_food || record.noon_food || record.evening_food || 
+                     record.note || record.weight_morning || record.weight_noon || record.weight_evening);
+        }
+
+        // 筛选天数
+        function filterDays(filter) {
+            currentFilter = filter;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // 重新渲染
+            const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+            renderMobileCards(daysInMonth);
+        }
+
+        // 滚动到今天
+        function scrollToToday() {
+            currentFilter = 'today';
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.includes('今天')) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+            renderMobileCards(daysInMonth);
+            
+            // 移动端滚动到今天的卡片
+            const card = document.getElementById(`card-${today}`);
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        // 处理输入
+        function handleInput(element) {
+            const day = parseInt(element.dataset.day);
+            const field = element.dataset.field;
+            const value = element.value;
+            
+            if (!records[day]) {
+                records[day] = { year: currentYear, month: currentMonth, day: day };
+            }
+            
+            records[day][field] = value;
+            records[day]._editing = true; // 标记为正在编辑
+            
+            // 标记为未保存
+            hasUnsavedChanges = true;
+            updateSaveStatus(false);
+            
+            // 清除之前的自动保存定时器
+            if (autoSaveTimeout) {
+                clearTimeout(autoSaveTimeout);
+            }
+            
+            // 1 秒后自动保存
+            autoSaveTimeout = setTimeout(() => {
+                saveSingleRecord(day);
+            }, 1000);
+        }
+
+        // 保存单条记录
+        async function saveSingleRecord(day) {
+            const record = records[day];
+            if (!record) return;
+            
+            try {
+                const response = await fetch('/api/record', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(record)
+                });
+                
+                // 检查是否未授权
+                if (response.status === 401) {
+                    await handleApiError(response);
+                    return;
+                }
+                
+                // 检查是否有冲突 (409 Conflict)
+                if (response.status === 409) {
+                    const result = await response.json();
+                    if (result.conflict) {
+                        showConflictDialog(day, result.latest_data);
+                        return;
+                    }
+                }
+                
+                const result = await response.json();
+                if (result.success) {
+                    // 更新本地版本号
+                    records[day].version = result.version;
+                    delete records[day]._editing; // 清除编辑标记
+                    hasUnsavedChanges = false;
+                    updateSaveStatus(true);
+                }
+            } catch (error) {
+                console.error('保存失败:', error);
+            }
+        }
+
+        // 保存所有记录
+        async function saveAll() {
+            const saveBtn = document.getElementById('saveBtn');
+            const originalText = saveBtn.textContent;
+            
+            saveBtn.textContent = '保存中...';
+            saveBtn.classList.add('saving');
+            saveBtn.disabled = true;
+            
+            try {
+                const recordsArray = Object.values(records);
+                
+                const response = await fetch('/api/save_all', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ records: recordsArray })
+                });
+                
+                // 检查是否未授权
+                if (response.status === 401) {
+                    await handleApiError(response);
+                    return;
+                }
+                
+                const result = await response.json();
+                if (result.success) {
+                    hasUnsavedChanges = false;
+                    updateSaveStatus(true);
+                    
+                    // 处理冲突
+                    if (result.has_conflicts && result.conflicts) {
+                        showConflictListDialog(result.conflicts);
+                    } else {
+                        showToast('✅ 保存成功');
+                    }
+                } else {
+                    showToast('❌ 保存失败：' + result.error);
+                }
+            } catch (error) {
+                showToast('❌ 保存失败：' + error.message);
+            } finally {
+                saveBtn.textContent = originalText;
+                saveBtn.classList.remove('saving');
+                saveBtn.disabled = false;
+            }
+        }
+
+        // Toast 提示
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,0.8);
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                z-index: 1000;
+                animation: fadeIn 0.3s;
+            `;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 2000);
+        }
+
+        // 更新保存状态
+        function updateSaveStatus(isSaved) {
+            const indicator = document.getElementById('saveIndicator');
+            const status = document.getElementById('saveStatus');
+            
+            if (isSaved) {
+                indicator.classList.add('saved-indicator');
+                indicator.style.animation = 'none';
+                status.textContent = '已保存';
+            } else {
+                indicator.classList.remove('saved-indicator');
+                indicator.style.animation = 'pulse 1.5s infinite';
+                status.textContent = '自动保存中...';
+            }
+        }
+
+        // 更新记录计数
+        function updateRecordCount() {
+            const count = Object.keys(records).filter(day => hasRecordData(records[day])).length;
+            document.getElementById('recordCount').textContent = '记录数：' + count;
+        }
+
+        // 显示单条记录冲突对话框
+        function showConflictDialog(day, latestData) {
+            const fields = ['morning_food', 'noon_food', 'evening_food', 'note', 'weight_morning', 'weight_noon', 'weight_evening'];
+            const fieldLabels = {
+                'morning_food': '早餐',
+                'noon_food': '午餐',
+                'evening_food': '晚餐',
+                'note': '备注',
+                'weight_morning': '早上体重',
+                'weight_noon': '晚饭前体重',
+                'weight_evening': '晚上体重'
+            };
+            
+            let diffHtml = '<div style="text-align: left; max-height: 400px; overflow-y: auto;">';
+            diffHtml += `<p><strong>日期：</strong>${currentYear}年${currentMonth}月${day}日</p>`;
+            diffHtml += '<p style="color: #f59e0b; margin: 15px 0;">⚠️ 该记录已被其他设备修改，以下是服务器最新数据：</p>';
+            diffHtml += '<table style="width: 100%; border-collapse: collapse; font-size: 13px;">';
+            diffHtml += '<tr style="background: #f3f4f6;"><th style="padding: 8px; border: 1px solid #e5e7eb;">字段</th><th style="padding: 8px; border: 1px solid #e5e7eb;">服务器值</th></tr>';
+            
+            for (const field of fields) {
+                const value = latestData[field] || '-';
+                diffHtml += `<tr><td style="padding: 8px; border: 1px solid #e5e7eb;">${fieldLabels[field]}</td><td style="padding: 8px; border: 1px solid #e5e7eb;">${value}</td></tr>`;
+            }
+            diffHtml += '</table></div>';
+            
+            if (confirm(`数据冲突！\n\n${diffHtml}\n是否使用服务器最新数据覆盖本地修改？`)) {
+                // 使用服务器数据更新本地
+                for (const field of fields) {
+                    records[day][field] = latestData[field];
+                }
+                records[day].version = latestData.version;
+                
+                // 重新渲染表格和卡片
+                const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+                renderTable(daysInMonth);
+                renderMobileCards(daysInMonth);
+                
+                showToast('✅ 已同步服务器最新数据');
+            } else {
+                showToast('❌ 已取消保存，请手动同步数据');
+            }
+        }
+
+        // 显示批量冲突对话框
+        function showConflictListDialog(conflicts) {
+            const days = conflicts.map(c => `${c.day}日`).join(', ');
+            const message = `以下日期的记录存在冲突，未保存成功：\n\n${days}\n\n请刷新页面后重新编辑。`;
+            
+            if (confirm(message)) {
+                loadMonth(); // 刷新数据
+            }
+        }
+
+        // 退出登录
+        async function logout() {
+            if (!confirm('确定要退出登录吗？')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/logout', {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    // 清除本地存储
+                    localStorage.removeItem('weightTrackerUsername');
+                    localStorage.removeItem('weightTrackerPassword');
+                    
+                    // 跳转到登录页
+                    window.location.href = '/login';
+                }
+            } catch (error) {
+                console.error('退出登录失败:', error);
+                window.location.href = '/login';
+            }
+        }
+
+        // 显示修改密码模态框
+        function showChangePasswordModal() {
+            document.getElementById('passwordModal').classList.add('active');
+            document.getElementById('oldPassword').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+        }
+
+        // 关闭修改密码模态框
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.remove('active');
+        }
+
+        // 提交修改密码
+        async function submitChangePassword() {
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            // 验证输入
+            if (!oldPassword || !newPassword) {
+                showToast('❌ 请输入旧密码和新密码');
+                return;
+            }
+
+            if (newPassword.length < 6) {
+                showToast('❌ 新密码长度不能少于 6 位');
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                showToast('❌ 两次输入的新密码不一致');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/change_password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        old_password: oldPassword,
+                        new_password: newPassword
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('✅ ' + result.message);
+                    closePasswordModal();
+                    
+                    // 更新本地存储的密码
+                    localStorage.setItem('weightTrackerPassword', newPassword);
+                } else {
+                    showToast('❌ ' + result.error);
+                }
+            } catch (error) {
+                showToast('❌ 修改密码失败：' + error.message);
+            }
+        }
+
+        // 检查登录状态并显示用户名
+        async function checkAuth() {
+            try {
+                const response = await fetch('/api/check_auth');
+                const data = await response.json();
+                
+                console.log('登录状态检查:', data);
+                
+                if (data.logged_in) {
+                    document.getElementById('usernameDisplay').textContent = '👤 ' + data.username;
+                    // 已登录，继续加载数据
+                    return true;
+                } else {
+                    // 未登录，跳转到登录页
+                    window.location.href = '/login';
+                    return false;
+                }
+            } catch (error) {
+                console.error('检查登录状态失败:', error);
+                window.location.href = '/login';
+                return false;
+            }
+        }
+
+        // 处理 API 错误（如 401 未授权）
+        async function handleApiError(response) {
+            if (response.status === 401) {
+                const data = await response.json();
+                if (data.need_login) {
+                    alert('登录已过期，请重新登录');
+                    window.location.href = '/login';
+                }
+            }
+        }
+
+        // 页面激活时刷新数据（Page Visibility API）
+        let lastVisibleTime = Date.now();
+        
+        document.addEventListener('visibilitychange', async () => {
+            if (!document.hidden) {
+                // 页面变为可见
+                const now = Date.now();
+                const timeDiff = now - lastVisibleTime;
+                
+                console.log('页面激活，距离上次可见:', timeDiff, 'ms');
+                
+                // 如果页面隐藏超过 5 秒，则刷新数据
+                if (timeDiff > 5000) {
+                    console.log('页面隐藏时间较长，刷新最新数据...');
+                    
+                    try {
+                        const response = await fetch(`/api/records/${currentYear}/${currentMonth}`);
+                        
+                        if (response.status === 401) {
+                            await handleApiError(response);
+                            return;
+                        }
+                        
+                        const data = await response.json();
+                        
+                        // 检查是否有数据变化
+                        let hasChanges = false;
+                        for (const day in data.records) {
+                            const oldRecord = records[day];
+                            const newRecord = data.records[day];
+                            
+                            if (!oldRecord || oldRecord.version !== newRecord.version) {
+                                hasChanges = true;
+                                break;
+                            }
+                        }
+                        
+                        if (hasChanges) {
+                            console.log('检测到数据变化，同步最新数据...');
+                            
+                            // 保留用户当前正在编辑但未保存的数据
+                            const editingRecords = {};
+                            for (const day in records) {
+                                if (records[day]._editing) {
+                                    editingRecords[day] = { ...records[day] };
+                                }
+                            }
+                            
+                            // 更新数据
+                            records = {};
+                            for (const day in data.records) {
+                                records[day] = data.records[day];
+                                if (records[day].version === undefined) {
+                                    records[day].version = 0;
+                                }
+                            }
+                            
+                            // 合并正在编辑的数据
+                            for (const day in editingRecords) {
+                                if (records[day]) {
+                                    // 如果服务器版本更高，保留服务器数据
+                                    if (editingRecords[day].version < records[day].version) {
+                                        records[day] = { ...records[day], _editing: true };
+                                    } else {
+                                        // 否则保留本地编辑的数据
+                                        records[day] = { ...editingRecords[day] };
+                                    }
+                                }
+                            }
+                            
+                            // 重新渲染
+                            renderTable(data.days_in_month);
+                            renderMobileCards(data.days_in_month);
+                            
+                            showToast('📡 已同步最新数据');
+                        } else {
+                            console.log('数据无变化，跳过刷新');
+                        }
+                    } catch (error) {
+                        console.error('刷新数据失败:', error);
+                    }
+                }
+                
+                lastVisibleTime = Date.now();
+            }
+        });
+
+        // 窗口获得焦点时也检查（兼容旧浏览器）
+        window.addEventListener('focus', async () => {
+            console.log('窗口获得焦点');
+            
+            // 简单刷新，不检查版本
+            try {
+                const response = await fetch(`/api/records/${currentYear}/${currentMonth}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // 只更新版本号不同的记录
+                    for (const day in data.records) {
+                        const oldVersion = records[day]?.version || 0;
+                        const newVersion = data.records[day].version || 0;
+                        
+                        if (newVersion > oldVersion && !records[day]?._editing) {
+                            records[day] = data.records[day];
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('焦点刷新失败:', error);
+            }
+        });
+
+        // 页面加载时初始化
+        initSelectors();
+        
+        // 先检查登录状态，再加载数据
+        checkAuth().then((loggedIn) => {
+            if (loggedIn) {
+                loadMonth().then(() => {
+                    console.log('表格渲染完成');
+                    // 移动端默认显示今天，滚动到今天的卡片
+                    if (window.innerWidth <= 768) {
+                        setTimeout(() => {
+                            const card = document.getElementById(`card-${today}`);
+                            if (card) {
+                                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                        }, 200);
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
